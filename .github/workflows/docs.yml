@@ -1,0 +1,83 @@
+name: Deploy dbt Docs to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: energy_user
+          POSTGRES_PASSWORD: energy_pass_docs
+          POSTGRES_DB: energy_analytics
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: energy_user
+      POSTGRES_PASSWORD: energy_pass_docs
+      POSTGRES_DB: energy_analytics
+      DBT_PROFILES_DIR: ./dbt_project
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "."
+
+      - name: Populate database and build dbt models
+        run: |
+          python -m ingestion.main --mode sample --days 45 --init-schema
+          dbt build --full-refresh --project-dir dbt_project --profiles-dir dbt_project
+          dbt docs generate --static --project-dir dbt_project --profiles-dir dbt_project
+
+      - name: Prepare GitHub Pages artifact
+        run: |
+          mkdir -p _site
+          cp dbt_project/target/static_index.html _site/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy-docs:
+    needs: build-docs
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
