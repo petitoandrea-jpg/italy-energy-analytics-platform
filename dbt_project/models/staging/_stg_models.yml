@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: stg_spot_prices
+    description: "Cleaned, deduplicated hourly spot prices enriched with Europe/Rome local timestamps."
+    columns:
+      - name: spot_price_id
+        description: "Deterministic MD5 surrogate key (ts_utc + bidding_zone)."
+        data_tests:
+          - unique
+          - not_null
+      - name: ts_utc
+        data_tests:
+          - not_null
+      - name: bidding_zone
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['IT-North', 'IT-South', 'DE-LU']
+      - name: price_eur_mwh
+        data_tests:
+          - not_null
+
+  - name: stg_power_generation
+    description: "Hourly aggregated electricity generation by source, classified into renewable vs fossil categories."
+    columns:
+      - name: power_gen_id
+        description: "Deterministic MD5 surrogate key (ts_utc + country + production_type)."
+        data_tests:
+          - unique
+          - not_null
+      - name: ts_utc
+        data_tests:
+          - not_null
+      - name: energy_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['renewable', 'fossil', 'storage', 'other_generation', 'system_metric']
+
+  - name: stg_weather_hourly
+    description: "Cleaned hourly weather measurements per Italian bidding zone."
+    columns:
+      - name: weather_id
+        description: "Deterministic MD5 surrogate key (ts_utc + location_name)."
+        data_tests:
+          - unique
+          - not_null
+      - name: bidding_zone
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['IT-North', 'IT-South']

@@ -1,0 +1,44 @@
+version: 2
+
+sources:
+  - name: raw_energy
+    description: "Raw tables ingested idempotently from Energy-Charts and Open-Meteo public APIs."
+    schema: raw
+    tables:
+      - name: spot_prices
+        description: "Hourly electricity wholesale spot prices (EUR/MWh) by European bidding zone."
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: {count: 7, period: day}
+          error_after: {count: 30, period: day}
+        columns:
+          - name: ts_utc
+            description: "UTC timestamp of the hourly delivery interval."
+          - name: bidding_zone
+            description: "Electricity bidding zone code (IT-North, IT-South, DE-LU)."
+          - name: price_eur_mwh
+            description: "Day-ahead wholesale market price in EUR per MWh."
+
+      - name: power_generation
+        description: "Electricity generation output (MW) by production source in Italy."
+        loaded_at_field: ingested_at
+        columns:
+          - name: ts_utc
+            description: "UTC timestamp of the measurement."
+          - name: country
+            description: "ISO-2 country code (it)."
+          - name: production_type
+            description: "Generation source or system metric reported by Energy-Charts."
+          - name: generation_mw
+            description: "Power output in megawatts (MW)."
+
+      - name: weather_hourly
+        description: "Hourly weather measurements for Italian reference cities from Open-Meteo."
+        loaded_at_field: ingested_at
+        columns:
+          - name: ts_utc
+            description: "UTC timestamp of the hourly observation."
+          - name: location_name
+            description: "Reference city name (Milan, Naples)."
+          - name: bidding_zone
+            description: "Mapped electricity bidding zone."

@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: int_generation_hourly_pivoted
+    description: "Pivoted Italian hourly power generation mix with renewable, solar, and gas shares."
+    columns:
+      - name: ts_utc
+        data_tests:
+          - unique
+          - not_null
+      - name: total_generation_mw
+        data_tests:
+          - not_null
+
+  - name: int_energy_weather_hourly
+    description: "Unified hourly table joining wholesale spot prices, Italian generation mix, weather observations, and ARERA F1/F2/F3 time bands."
+    columns:
+      - name: market_hour_id
+        data_tests:
+          - unique
+          - not_null
+      - name: time_band
+        description: "Italian ARERA electricity time band (F1 Peak, F2 Mid-Peak, F3 Off-Peak; national holidays excluded as documented simplification)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['F1', 'F2', 'F3']

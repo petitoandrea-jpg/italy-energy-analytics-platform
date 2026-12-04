@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: dim_bidding_zone
+    description: "Reference dimension for electricity bidding zones covered by the platform."
+    columns:
+      - name: bidding_zone
+        data_tests:
+          - unique
+          - not_null
+      - name: is_italian_zone
+        data_tests:
+          - not_null
+
+  - name: dim_date_hour
+    description: "Hourly calendar dimension in UTC and Europe/Rome local time, enriched with Italian ARERA F1/F2/F3 bands and seasons."
+    columns:
+      - name: ts_utc
+        data_tests:
+          - unique
+          - not_null
+      - name: time_band
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['F1', 'F2', 'F3']
+
+  - name: fct_hourly_energy_market
+    description: "Incremental hourly fact table combining wholesale electricity prices, Italian generation mix, and zonal weather."
+    columns:
+      - name: market_hour_id
+        data_tests:
+          - unique
+          - not_null
+      - name: ts_utc
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date_hour')
+              field: ts_utc
+      - name: bidding_zone
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_bidding_zone')
+              field: bidding_zone
+      - name: price_eur_mwh
+        data_tests:
+          - not_null
+
+  - name: mart_daily_pricing_risk
+    description: "Daily market risk mart with F1/F2/F3 price breakdown, 7d/30d rolling volatility, statistical Z-score anomaly flags, and North-South / IT-DE spreads."
+    columns:
+      - name: daily_zone_id
+        data_tests:
+          - unique
+          - not_null
+      - name: date_rome
+        data_tests:
+          - not_null
+      - name: bidding_zone
+        data_tests:
+          - not_null
+      - name: avg_price_eur_mwh
+        data_tests:
+          - not_null
+
+  - name: mart_retailer_margin_sim
+    description: "Monthly simulation of an Italian energy retailer gross margin under a fixed-price tariff vs weighted F1/F2/F3 wholesale procurement costs."
+    columns:
+      - name: monthly_zone_id
+        data_tests:
+          - unique
+          - not_null
+      - name: bidding_zone
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['IT-North', 'IT-South']
+      - name: risk_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['HEALTHY', 'WATCH', 'MARGIN_COMPRESSION']
