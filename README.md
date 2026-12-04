@@ -8,7 +8,7 @@
 
 Production-style **Data & Analytics Engineering platform** that ingests real hourly European electricity market data and meteorological observations into **PostgreSQL 16**, transforms them via **dbt Core** into a tested Star Schema and analytical marts, and continuously validates every layer through **GitHub Actions CI/CD**.
 
-> **Live Interactive Data Lineage & Catalog (dbt Docs):** Enable GitHub Pages in repo settings to publish automatically at `https://petitoandrea-jpg.github.io/italy-energy-analytics-platform/`
+> **Live Interactive Data Lineage & Catalog (dbt Docs):** [Explore the live dbt documentation & Lineage DAG](https://petitoandrea-jpg.github.io/italy-energy-analytics-platform/)
 
 ---
 
